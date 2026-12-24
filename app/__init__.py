@@ -3,6 +3,8 @@
 import os
 from flask import Flask, render_template
 from flask_login import current_user
+from sqlalchemy.exc import IntegrityError
+from werkzeug.middleware.proxy_fix import ProxyFix
 from config import config_by_name
 from app.extensions import csrf, db, login_manager
 
@@ -12,6 +14,7 @@ def create_app(config_name: str | None = None, auto_seed: bool = False) -> Flask
     app = Flask(__name__)
     env_name = config_name or os.getenv("FLASK_ENV", "default")
     app.config.from_object(config_by_name.get(env_name, config_by_name["default"]))
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
     try:
         os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
@@ -104,12 +107,17 @@ def create_app(config_name: str | None = None, auto_seed: bool = False) -> Flask
     if auto_seed or os.getenv("VERCEL") or os.getenv("VERCEL_ENV"):
         with app.app_context():
             try:
+                from app.models import Admin, Product
                 from app.seed import seed_database
 
                 db.create_all()
-                seed_database(app)
-            except Exception:
-                pass
+                if Admin.query.first() is None or Product.query.count() == 0:
+                    seed_database(app)
+            except IntegrityError:
+                db.session.rollback()
+            except Exception as exc:
+                db.session.rollback()
+                app.logger.warning("Vercel DB bootstrap skipped: %s", exc)
 
     return app
 

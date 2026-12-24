@@ -542,3 +542,42 @@ def test_login_pages_hide_credentials_and_login_to_payment_flow_works(client, ap
         confirmed = db.session.get(Order, order_id)
         assert confirmed.payment_status == "Paid"
         assert confirmed.status == "Confirmed"
+
+
+def test_vercel_proxy_next_redirect_and_postgres_url_normalization(client, app_ctx):
+    from config import _normalize_db_url
+
+    assert (
+        _normalize_db_url("postgres://u:p@ep-cool.neon.tech/neondb?sslmode=require")
+        == "postgresql+psycopg://u:p@ep-cool.neon.tech/neondb?sslmode=require"
+    )
+    assert (
+        _normalize_db_url("postgresql://u:p@host/db")
+        == "postgresql+psycopg://u:p@host/db"
+    )
+
+    # Register user and remain logged in, then visit /login?next=/cart -> preserves next URL
+    reg_page = client.get("/register")
+    csrf = _extract_csrf(reg_page.data)
+    res_reg = client.post(
+        "/register",
+        data={
+            "csrf_token": csrf,
+            "full_name": "Meera Nair",
+            "email": "meera@example.com",
+            "phone": "+91 9000011122",
+            "password": "MeeraPass@123",
+            "confirm_password": "MeeraPass@123",
+        },
+        follow_redirects=False,
+    )
+    assert res_reg.status_code == 302
+
+    res_already = client.get("/login?next=/cart", follow_redirects=False)
+    assert res_already.status_code == 302
+    assert "/cart" in res_already.headers["Location"]
+
+    health = client.get("/api/ai/health").get_json()
+    assert health["success"] is True
+    assert "database_backend" in health
+    assert health["database_persistent"] is True

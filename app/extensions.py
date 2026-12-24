@@ -11,5 +11,6 @@ csrf = CSRFProtect()
 login_manager.login_view = "auth.login"
 login_manager.login_message = "Please sign in to access this page."
 login_manager.login_message_category = "warning"
-login_manager.session_protection = "strong"
+# Use "basic" so multi-POP/serverless edge proxy header shifts do not drop valid logins
+login_manager.session_protection = "basic"
 

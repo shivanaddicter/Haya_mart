@@ -30,6 +30,9 @@ def _is_safe_next_url(target: str | None) -> bool:
 @auth_bp.route("/register", methods=["GET", "POST"])
 def register():
     if current_user.is_authenticated and not current_user.is_admin:
+        next_url = request.args.get("next")
+        if _is_safe_next_url(next_url):
+            return redirect(next_url)
         return redirect(url_for("main.index"))
 
     form = RegisterForm()
@@ -64,6 +67,9 @@ def register():
 @auth_bp.route("/login", methods=["GET", "POST"])
 def login():
     if current_user.is_authenticated and not current_user.is_admin:
+        next_url = request.args.get("next")
+        if _is_safe_next_url(next_url):
+            return redirect(next_url)
         return redirect(url_for("main.index"))
 
     form = LoginForm()
@@ -71,7 +77,13 @@ def login():
         email = form.email.data.strip().lower()
         user = User.query.filter_by(email=email).first()
         if not user or not user.check_password(form.password.data):
-            flash("Invalid email or password. Please try again.", "danger")
+            if not user and current_app.config.get("USING_EPHEMERAL_VERCEL_DB"):
+                flash(
+                    "Account not found on this temporary Vercel serverless instance. Connect a shared cloud database (Postgres/MySQL) in Vercel Environment Variables so registrations persist across requests.",
+                    "danger",
+                )
+            else:
+                flash("Invalid email or password. Please try again.", "danger")
             return render_template("login.html", form=form)
         if not user.is_active:
             flash("Your account has been deactivated. Contact support.", "danger")

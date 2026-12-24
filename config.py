@@ -12,13 +12,48 @@ load_dotenv(os.path.join(BASE_DIR, ".env"))
 IS_VERCEL = bool(os.getenv("VERCEL") or os.getenv("VERCEL_ENV"))
 
 
-def _build_mysql_uri() -> str:
-    """Build SQLAlchemy URI from DATABASE_URL, MYSQL_* env vars, or Vercel /tmp fallback."""
-    database_url = os.getenv("DATABASE_URL")
-    if database_url:
-        return database_url
+def _normalize_db_url(raw_url: str) -> str:
+    """Normalize provider connection URIs for SQLAlchemy 2.0 (Postgres/MySQL)."""
+    url = raw_url.strip()
+    if url.startswith("postgres://"):
+        return "postgresql+psycopg://" + url[len("postgres://") :]
+    if url.startswith("postgresql://"):
+        return "postgresql+psycopg://" + url[len("postgresql://") :]
+    if url.startswith("mysql://"):
+        return "mysql+pymysql://" + url[len("mysql://") :]
+    return url
 
-    if IS_VERCEL and not os.getenv("MYSQL_HOST"):
+
+def _resolve_persistent_db_url() -> str | None:
+    """Return a shared database URI from Postgres/MySQL env vars if configured."""
+    for env_key in (
+        "DATABASE_URL_POOLED",
+        "DATABASE_URL",
+        "POSTGRES_PRISMA_URL",
+        "POSTGRES_URL",
+        "SQLALCHEMY_DATABASE_URI",
+    ):
+        raw = os.getenv(env_key)
+        if raw and raw.strip():
+            return _normalize_db_url(raw)
+
+    if os.getenv("MYSQL_HOST"):
+        user = os.getenv("MYSQL_USER", "root")
+        password = quote_plus(os.getenv("MYSQL_PASSWORD", ""))
+        host = os.getenv("MYSQL_HOST", "localhost")
+        port = os.getenv("MYSQL_PORT", "3306")
+        db_name = os.getenv("MYSQL_DATABASE", "haya_mart")
+        return f"mysql+pymysql://{user}:{password}@{host}:{port}/{db_name}?charset=utf8mb4"
+    return None
+
+
+def _build_mysql_uri() -> str:
+    """Build SQLAlchemy URI from Postgres/MySQL env vars, Vercel /tmp fallback, or local MySQL."""
+    persistent_url = _resolve_persistent_db_url()
+    if persistent_url:
+        return persistent_url
+
+    if IS_VERCEL:
         return "sqlite:////tmp/haya_mart.db"
 
     user = os.getenv("MYSQL_USER", "root")
@@ -29,15 +64,19 @@ def _build_mysql_uri() -> str:
     return f"mysql+pymysql://{user}:{password}@{host}:{port}/{db_name}?charset=utf8mb4"
 
 
+_USING_EPHEMERAL_VERCEL_DB = IS_VERCEL and _resolve_persistent_db_url() is None
+
+
 class Config:
     """Base configuration shared across environments."""
 
     SECRET_KEY = os.getenv("SECRET_KEY", "haya-mart-dev-secret-change-in-production")
+    USING_EPHEMERAL_VERCEL_DB = _USING_EPHEMERAL_VERCEL_DB
     SQLALCHEMY_DATABASE_URI = _build_mysql_uri()
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ENGINE_OPTIONS = (
         {}
-        if (IS_VERCEL and not os.getenv("DATABASE_URL") and not os.getenv("MYSQL_HOST"))
+        if _USING_EPHEMERAL_VERCEL_DB
         else {
             "pool_pre_ping": True,
             "pool_recycle": 280,

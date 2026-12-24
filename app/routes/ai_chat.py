@@ -6,6 +6,7 @@ from threading import Lock
 from flask import Blueprint, current_app, jsonify, request
 from flask_login import current_user
 from app.ai import get_ai_bundle, get_ai_training_status, run_ai_training
+from app.extensions import db
 from app.models import Product
 from app.utils import admin_required
 
@@ -138,6 +139,10 @@ def health():
                 },
                 "embeddings_backend": bundle["embeddings"].backend_name,
                 "mysql_active_products": mysql_product_count,
+                "database_backend": db.engine.dialect.name,
+                "database_persistent": not bool(
+                    current_app.config.get("USING_EPHEMERAL_VERCEL_DB")
+                ),
                 "training_manifest": manifest,
             }
         ),
