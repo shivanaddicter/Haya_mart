@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Create Account — HAYA MART{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+      <div class="bg-card-dark p-4 p-md-5 shadow-lg">
+        <div class="text-center mb-4">
+          <span class="hm-logo-mark mb-3"><i class="bi bi-person-plus-fill"></i></span>
+          <h2 class="text-white fw-bold">Create Your Account</h2>
+          <p class="text-muted-light small mb-0">Join HAYA MART for fast checkout, saved addresses, and order tracking.</p>
+        </div>
+
+        <form method="POST" data-loading="true">
+          {{ form.hidden_tag() }}
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label">{{ form.full_name.label.text }}</label>
+              {{ form.full_name(class="form-control", placeholder="e.g., Aarav Mehta") }}
+              {% for err in form.full_name.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">{{ form.email.label.text }}</label>
+              {{ form.email(class="form-control", placeholder="you@example.com") }}
+              {% for err in form.email.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">{{ form.phone.label.text }}</label>
+              {{ form.phone(class="form-control", placeholder="+91 98765 43210") }}
+              {% for err in form.phone.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">{{ form.password.label.text }}</label>
+              {{ form.password(class="form-control", placeholder="Minimum 6 characters") }}
+              {% for err in form.password.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">{{ form.confirm_password.label.text }}</label>
+              {{ form.confirm_password(class="form-control", placeholder="Re-enter password") }}
+              {% for err in form.confirm_password.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+            </div>
+          </div>
+
+          <div class="d-grid mt-4 mb-3">
+            <button type="submit" class="btn btn-electric btn-lg">Register Account</button>
+          </div>
+        </form>
+
+        <p class="text-center text-muted-light small mb-0">
+          Already registered? <a href="{{ url_for('auth.login') }}" class="fw-semibold">Sign in here</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

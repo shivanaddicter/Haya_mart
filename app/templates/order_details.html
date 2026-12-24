@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Order {{ order.order_number }} — HAYA MART{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+      <span class="text-electric small fw-bold text-uppercase">Order Tracking &amp; Summary</span>
+      <h2 class="text-white fw-bold mb-0">Order {{ order.order_number }}</h2>
+      <span class="small text-muted-light">Placed on {{ order.created_at.strftime('%d %b %Y, %I:%M %p') }}</span>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      {% if order.payment_method == 'RAZORPAY' and order.payment_status != 'Paid' and order.status != 'Cancelled' %}
+        <a href="{{ url_for('orders.pay_order', order_id=order.id) }}" class="btn btn-electric">
+          <i class="bi bi-credit-card me-1"></i>Complete Payment
+        </a>
+      {% endif %}
+      <a href="{{ url_for('orders.order_invoice', order_id=order.id) }}" target="_blank" class="btn btn-outline-electric">
+        <i class="bi bi-receipt me-1"></i>View Invoice
+      </a>
+      <a href="{{ url_for('orders.order_invoice', order_id=order.id, download=1) }}" class="btn btn-outline-light">
+        <i class="bi bi-download me-1"></i>Download Invoice
+      </a>
+    </div>
+  </div>
+
+  <!-- Order Tracking Stepper -->
+  <div class="bg-card-dark p-4 mb-4">
+    {% if order.status == 'Cancelled' %}
+      <div class="alert alert-danger mb-0">
+        <strong><i class="bi bi-x-circle me-1"></i>Order Cancelled</strong>
+        {% if order.cancelled_reason %} — Reason: {{ order.cancelled_reason }}{% endif %}
+      </div>
+    {% else %}
+      {% set step = order.progress_step %}
+      <div class="hm-stepper">
+        {% for idx, label in [(1, 'Pending'), (2, 'Confirmed'), (3, 'Processing'), (4, 'Shipped'), (5, 'Delivered')] %}
+          <div class="hm-step {% if step >= idx %}done{% endif %}">
+            <div class="hm-step-dot">{% if step >= idx %}<i class="bi bi-check-lg"></i>{% else %}{{ idx }}{% endif %}</div>
+            <div class="small fw-semibold {% if step >= idx %}text-white{% else %}text-muted-light{% endif %}">{{ label }}</div>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="bg-card-dark p-4">
+        <h5 class="text-white fw-bold mb-3">Ordered Items</h5>
+        <div class="d-grid gap-3">
+          {% for item in order.items %}
+            <div class="d-flex align-items-center justify-content-between pb-3 border-bottom border-secondary border-opacity-25">
+              <div class="d-flex align-items-center gap-3">
+                <img src="{{ item.product_image if item.product_image.startswith('http') else url_for('static', filename=item.product_image) }}"
+                     alt="{{ item.product_name }}" class="rounded-3" style="width: 68px; height: 68px; object-fit: cover;">
+                <div>
+                  <a href="{{ url_for('products.product_details', product_id=item.product_id) }}" class="text-white fw-bold">
+                    {{ item.product_name }}
+                  </a>
+                  <div class="small text-muted-light">
+                    Qty: {{ item.quantity }} &times; ₹{{ "{:,.2f}".format(item.discounted_price) }}
+                  </div>
+                </div>
+              </div>
+              <div class="fw-bold text-white">₹{{ "{:,.2f}".format(item.line_total) }}</div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4 d-grid gap-4">
+      <div class="bg-card-dark p-4">
+        <h5 class="text-white fw-bold mb-3">Shipping &amp; Payment</h5>
+        <p class="small text-white fw-semibold mb-1">{{ order.shipping_name }}</p>
+        <p class="small text-muted-light mb-2">
+          {{ order.shipping_address }}, {{ order.shipping_city }}, {{ order.shipping_state }} - {{ order.shipping_postal_code }}<br>
+          Phone: {{ order.shipping_phone }}<br>
+          Email: {{ order.shipping_email }}
+        </p>
+        <div class="small mb-3">
+          Method: <span class="badge bg-dark border border-info text-electric">{{ order.payment_method }}</span>
+          Status: <span class="badge bg-primary-subtle text-primary border border-primary-subtle">{{ order.payment_status }}</span>
+        </div>
+
+        <hr class="border-secondary">
+        <div class="d-grid gap-1 small">
+          <div class="d-flex justify-content-between"><span class="text-muted-light">Subtotal</span><span>₹{{ "{:,.2f}".format(order.subtotal) }}</span></div>
+          <div class="d-flex justify-content-between"><span class="text-muted-light">Discount</span><span class="text-success">-₹{{ "{:,.2f}".format(order.discount_amount) }}</span></div>
+          <div class="d-flex justify-content-between"><span class="text-muted-light">Shipping</span><span>₹{{ "{:,.2f}".format(order.shipping_fee) }}</span></div>
+          <div class="d-flex justify-content-between"><span class="text-muted-light">GST (18%)</span><span>₹{{ "{:,.2f}".format(order.tax_amount) }}</span></div>
+          <div class="d-flex justify-content-between fs-5 fw-bold mt-2"><span class="text-white">Total</span><span class="text-electric">₹{{ "{:,.2f}".format(order.total_amount) }}</span></div>
+        </div>
+      </div>
+
+      {% if order.is_cancellable %}
+        <div class="bg-card-dark p-4 border-danger border-opacity-50">
+          <h6 class="text-white fw-bold mb-2">Cancel Order</h6>
+          <p class="small text-muted-light mb-3">Eligible orders can be cancelled prior to shipment.</p>
+          <form method="POST" action="{{ url_for('orders.cancel_order', order_id=order.id) }}" data-loading="true">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="text" name="reason" class="form-control form-control-sm mb-2" placeholder="Optional reason">
+            <button type="submit" class="btn btn-outline-danger btn-sm w-100">Cancel This Order</button>
+          </form>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+

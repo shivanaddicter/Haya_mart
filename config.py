@@ -1,0 +1,116 @@
+"""Application configuration classes for HAYA MART."""
+
+import os
+from datetime import timedelta
+from urllib.parse import quote_plus
+from dotenv import load_dotenv
+
+BASE_DIR = os.path.abspath(os.path.dirname(__file__))
+load_dotenv(os.path.join(BASE_DIR, ".env"))
+
+
+def _build_mysql_uri() -> str:
+    """Build SQLAlchemy MySQL URI from DATABASE_URL or individual MYSQL_* env vars."""
+    database_url = os.getenv("DATABASE_URL")
+    if database_url:
+        return database_url
+
+    user = os.getenv("MYSQL_USER", "root")
+    password = quote_plus(os.getenv("MYSQL_PASSWORD", ""))
+    host = os.getenv("MYSQL_HOST", "localhost")
+    port = os.getenv("MYSQL_PORT", "3306")
+    db_name = os.getenv("MYSQL_DATABASE", "haya_mart")
+    return f"mysql+pymysql://{user}:{password}@{host}:{port}/{db_name}?charset=utf8mb4"
+
+
+class Config:
+    """Base configuration shared across environments."""
+
+    SECRET_KEY = os.getenv("SECRET_KEY", "haya-mart-dev-secret-change-in-production")
+    SQLALCHEMY_DATABASE_URI = _build_mysql_uri()
+    SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SQLALCHEMY_ENGINE_OPTIONS = {
+        "pool_pre_ping": True,
+        "pool_recycle": 280,
+    }
+
+    # Flask-WTF CSRF Protection
+    WTF_CSRF_ENABLED = True
+    WTF_CSRF_TIME_LIMIT = 3600
+
+    # Secure Session Cookies
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = os.getenv("SESSION_COOKIE_SAMESITE", "Lax")
+    SESSION_COOKIE_SECURE = os.getenv("SESSION_COOKIE_SECURE", "False").lower() == "true"
+    REMEMBER_COOKIE_HTTPONLY = True
+    REMEMBER_COOKIE_SAMESITE = "Lax"
+    REMEMBER_COOKIE_DURATION = timedelta(days=14)
+    PERMANENT_SESSION_LIFETIME = timedelta(days=7)
+
+    # File Uploads
+    UPLOAD_FOLDER = os.path.join(BASE_DIR, "app", "static", "images", "uploads")
+    MAX_CONTENT_LENGTH = 5 * 1024 * 1024  # 5 MB max upload
+    ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp", "gif"}
+
+    # Razorpay Payment Gateway
+    RAZORPAY_KEY_ID = os.getenv("RAZORPAY_KEY_ID", "")
+    RAZORPAY_KEY_SECRET = os.getenv("RAZORPAY_KEY_SECRET", "")
+
+    # Store Business Rules
+    FREE_SHIPPING_THRESHOLD = 999.00
+    STANDARD_SHIPPING_FEE = 79.00
+    TAX_RATE = 0.18  # 18% GST included/calculated cleanly
+    CURRENCY_SYMBOL = "₹"
+    CURRENCY_CODE = "INR"
+
+    # Seed Admin Defaults
+    ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
+    ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "admin@hayamart.com")
+    ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "Admin@12345")
+
+    # AI Shopping Assistant (Gemini API + Ollama + LangChain + ChromaDB + Sentence-Transformers)
+    AI_PROVIDER = os.getenv("AI_PROVIDER", "auto")  # auto | gemini | ollama
+    GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+    GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+    GEMINI_EMBEDDING_MODEL = os.getenv("GEMINI_EMBEDDING_MODEL", "text-embedding-004")
+    OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+    OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2")
+    EMBEDDING_MODEL_NAME = os.getenv(
+        "EMBEDDING_MODEL_NAME", "sentence-transformers/all-MiniLM-L6-v2"
+    )
+    CHROMA_DB_PATH = os.getenv(
+        "CHROMA_DB_PATH", os.path.join(BASE_DIR, "instance", "chroma_db")
+    )
+    AI_TOP_K = int(os.getenv("AI_TOP_K", "5"))
+    AI_RATE_LIMIT_PER_MINUTE = int(os.getenv("AI_RATE_LIMIT_PER_MINUTE", "25"))
+
+
+class DevelopmentConfig(Config):
+    DEBUG = True
+
+
+class ProductionConfig(Config):
+    DEBUG = False
+    SESSION_COOKIE_SECURE = True
+    REMEMBER_COOKIE_SECURE = True
+
+
+class TestingConfig(Config):
+    TESTING = True
+    WTF_CSRF_ENABLED = True
+    RAZORPAY_KEY_ID = ""
+    RAZORPAY_KEY_SECRET = ""
+    SQLALCHEMY_DATABASE_URI = os.getenv(
+        "TEST_DATABASE_URI",
+        f"sqlite:///{os.path.join(BASE_DIR, 'test_haya_mart.db')}",
+    )
+    SQLALCHEMY_ENGINE_OPTIONS = {}
+
+
+config_by_name = {
+    "development": DevelopmentConfig,
+    "production": ProductionConfig,
+    "testing": TestingConfig,
+    "default": DevelopmentConfig,
+}
+

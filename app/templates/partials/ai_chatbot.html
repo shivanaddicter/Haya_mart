@@ -1,0 +1,67 @@
+<!-- Floating HAYA MART AI Chatbot & Product Recommendation Assistant -->
+<button id="hmAiLauncher"
+        type="button"
+        class="hm-ai-launcher no-print"
+        aria-label="Open AI Shopping Assistant"
+        aria-expanded="false"
+        aria-controls="hmAiWindow">
+  <i class="bi bi-stars fs-5"></i>
+  <span>AI Bot &amp; Recommender</span>
+</button>
+
+<section id="hmAiWindow"
+         class="hm-ai-window no-print"
+         role="dialog"
+         aria-label="HAYA MART AI Shopping Assistant">
+  <header class="hm-ai-header">
+    <div class="d-flex align-items-center gap-2">
+      <span class="hm-ai-avatar"><i class="bi bi-robot"></i></span>
+      <div>
+        <div class="fw-bold small lh-sm">HAYA AI Chatbot &amp; Recommender</div>
+        <div id="hmAiStatusLabel" style="font-size: 0.72rem; opacity: 0.9;">Gemini AI • Live MySQL Catalog</div>
+      </div>
+    </div>
+    <div class="d-flex align-items-center gap-1">
+      <button id="hmAiSmallBtn" type="button" class="hm-ai-header-btn active" title="Small size" aria-label="Small chat size" aria-pressed="true">
+        <i class="bi bi-arrows-angle-contract"></i>
+      </button>
+      <button id="hmAiBigBtn" type="button" class="hm-ai-header-btn" title="Big size" aria-label="Big chat size" aria-pressed="false">
+        <i class="bi bi-arrows-angle-expand"></i>
+      </button>
+      <button id="hmAiClearBtn" type="button" class="hm-ai-header-btn" title="Clear conversation" aria-label="Clear conversation">
+        <i class="bi bi-trash3"></i>
+      </button>
+      <button id="hmAiCloseBtn" type="button" class="hm-ai-header-btn" title="Close chat" aria-label="Close chat">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+  </header>
+
+  <div id="hmAiMessages" class="hm-ai-messages" aria-live="polite"></div>
+
+  <div class="hm-ai-suggestions" aria-label="Quick Assistant Options">
+    <button type="button" class="hm-ai-chip" data-prompt="Recommend your best seller featured products">Best Sellers</button>
+    <button type="button" class="hm-ai-chip" data-prompt="Recommend products under ₹2,000">Under ₹2,000</button>
+    <button type="button" class="hm-ai-chip" data-prompt="Suggest top accessories under ₹5,000">Under ₹5,000</button>
+    <button type="button" class="hm-ai-chip" data-prompt="Show me trending products">Trending</button>
+    <button type="button" class="hm-ai-chip" data-prompt="Show new arrivals">New Arrivals</button>
+    <button type="button" class="hm-ai-chip" data-prompt="Show biggest discount top deals">Top Deals</button>
+    <button type="button" class="hm-ai-chip" data-prompt="Compare headphones and earbuds">Compare Audio</button>
+    <button type="button" class="hm-ai-chip" data-prompt="What coupons are active right now?">Active Coupons</button>
+    <button type="button" class="hm-ai-chip" data-prompt="What is your shipping and return policy?">Shipping &amp; FAQ</button>
+    <button type="button" class="hm-ai-chip" data-prompt="How do I track my order?">Track Order</button>
+  </div>
+
+  <form id="hmAiForm" class="hm-ai-input-bar">
+    <input id="hmAiInput"
+           type="text"
+           class="form-control"
+           maxlength="600"
+           placeholder="Ask anything or get product recommendations..."
+           autocomplete="off"
+           required>
+    <button id="hmAiSendBtn" type="submit" class="hm-ai-send-btn" aria-label="Send message">
+      <i class="bi bi-send-fill"></i>
+    </button>
+  </form>
+</section>

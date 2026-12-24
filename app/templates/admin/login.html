@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Admin Sign In — HAYA MART{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-5">
+      <div class="bg-card-dark p-4 p-md-5 border-danger border-opacity-25">
+        <div class="text-center mb-4">
+          <span class="hm-logo-mark mb-3"><i class="bi bi-shield-lock-fill"></i></span>
+          <h2 class="fw-bold">Admin Control Panel</h2>
+          <p class="text-muted-light small">Authorized HAYA MART staff only.</p>
+        </div>
+
+        <form method="POST" data-loading="true">
+          {{ form.hidden_tag() }}
+          <div class="mb-3">
+            <label class="form-label">{{ form.username.label.text }}</label>
+            {{ form.username(class="form-control", placeholder="Enter username or email") }}
+          </div>
+          <div class="mb-4">
+            <label class="form-label">{{ form.password.label.text }}</label>
+            {{ form.password(class="form-control", placeholder="Administrator password") }}
+          </div>
+          <button type="submit" class="btn btn-electric btn-lg w-100">Sign In to Admin</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

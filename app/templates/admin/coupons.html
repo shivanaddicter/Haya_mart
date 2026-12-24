@@ -1,0 +1,109 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Coupons — HAYA MART Admin{% endblock %}
+
+{% block admin_content %}
+<div class="mb-4">
+  <span class="text-electric small fw-bold text-uppercase">Promotions</span>
+  <h2 class="text-white fw-bold mb-0">Coupon Management</h2>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="bg-card-dark p-4">
+      <h5 class="text-white fw-bold mb-3">Create New Coupon</h5>
+      <form method="POST">
+        {{ form.hidden_tag() }}
+        <div class="mb-2">
+          <label class="form-label small">{{ form.code.label.text }}</label>
+          {{ form.code(class="form-control form-control-sm", placeholder="e.g., SAVE25") }}
+        </div>
+        <div class="mb-2">
+          <label class="form-label small">{{ form.description.label.text }}</label>
+          {{ form.description(class="form-control form-control-sm") }}
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label small">{{ form.discount_percentage.label.text }}</label>
+            {{ form.discount_percentage(class="form-control form-control-sm") }}
+          </div>
+          <div class="col-6">
+            <label class="form-label small">{{ form.min_order_amount.label.text }}</label>
+            {{ form.min_order_amount(class="form-control form-control-sm") }}
+          </div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label small">{{ form.max_discount_amount.label.text }}</label>
+            {{ form.max_discount_amount(class="form-control form-control-sm") }}
+          </div>
+          <div class="col-6">
+            <label class="form-label small">{{ form.usage_limit.label.text }}</label>
+            {{ form.usage_limit(class="form-control form-control-sm") }}
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small">{{ form.expiry_date.label.text }}</label>
+          {{ form.expiry_date(class="form-control form-control-sm", placeholder="2027-12-31") }}
+        </div>
+        <div class="form-check mb-3">
+          {{ form.is_active(class="form-check-input") }}
+          <label class="form-check-label small" for="{{ form.is_active.id }}">Active</label>
+        </div>
+        <button type="submit" class="btn btn-electric w-100">Create Coupon</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="bg-card-dark p-4 table-responsive">
+      <table class="table table-dark-hm align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th>Discount / Min</th>
+            <th>Expiry</th>
+            <th>Usage</th>
+            <th>Active</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in coupons %}
+            <tr>
+              <td>
+                <strong class="text-electric">{{ c.code }}</strong>
+                <div class="small text-muted-light">{{ c.description or '' }}</div>
+              </td>
+              <td>
+                <form method="POST" action="{{ url_for('admin.edit_coupon', coupon_id=c.id) }}" class="d-flex flex-wrap gap-1 align-items-center">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="number" step="0.01" name="discount_percentage" value="{{ c.discount_percentage }}" class="form-control form-control-sm" style="width: 72px;" title="Discount %">
+                  <input type="number" step="0.01" name="min_order_amount" value="{{ c.min_order_amount }}" class="form-control form-control-sm" style="width: 86px;" title="Min Order">
+              </td>
+              <td>
+                  <input type="date" name="expiry_date" value="{{ c.expiry_date.strftime('%Y-%m-%d') }}" class="form-control form-control-sm" style="width: 140px;">
+              </td>
+              <td>
+                  <div class="small">{{ c.used_count }} /</div>
+                  <input type="number" name="usage_limit" value="{{ c.usage_limit }}" class="form-control form-control-sm" style="width: 72px;">
+              </td>
+              <td>
+                  <input type="checkbox" name="is_active" class="form-check-input" {% if c.is_active %}checked{% endif %}>
+              </td>
+              <td class="text-end">
+                  <button type="submit" class="btn btn-outline-electric btn-sm mb-1">Save</button>
+                </form>
+                <form method="POST" action="{{ url_for('admin.delete_coupon', coupon_id=c.id) }}" class="d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-outline-danger btn-sm mb-1">Delete</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

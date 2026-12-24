@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Online Payment QR — {{ order.order_number }} — HAYA MART{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+      <div class="bg-card-dark p-4 p-md-5 text-center shadow-lg">
+        <span class="hm-logo-mark mb-3"><i class="bi bi-qr-code-scan"></i></span>
+        <h3 class="fw-bold mb-1">Online Payment &amp; UPI QR</h3>
+        <p class="text-muted-light small mb-3">
+          Order <strong class="text-rose">{{ order.order_number }}</strong> &bull;
+          Ref: <code>{{ payment.razorpay_order_id }}</code>
+        </p>
+
+        <div class="hm-offer-banner p-3 mb-4">
+          <div class="small text-muted-light fw-semibold">Total Payable Amount</div>
+          <div class="display-6 fw-bold text-electric">₹{{ "{:,.2f}".format(order.total_amount) }}</div>
+        </div>
+
+        <!-- Scannable UPI / Online Payment QR Code -->
+        <div class="p-4 rounded-4 border border-danger-subtle bg-white mb-4 d-inline-block shadow-sm">
+          <img src="{{ qr_data_uri }}" alt="Scan UPI QR Code to Pay ₹{{ '{:,.2f}'.format(order.total_amount) }}"
+               class="img-fluid rounded-3" style="width: 230px; height: 230px;">
+          <div class="mt-3 small fw-semibold text-dark">
+            Scan with GPay, PhonePe, Paytm, or any UPI App
+          </div>
+          <div class="small text-muted-light mt-1">
+            UPI ID: <code class="text-danger fw-bold">{{ upi_id }}</code>
+          </div>
+          <div class="d-flex justify-content-center gap-2 mt-2">
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle">GPay</span>
+            <span class="badge bg-danger-subtle text-danger border border-danger-subtle">PhonePe</span>
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Paytm</span>
+            <span class="badge bg-light text-dark border">BHIM UPI</span>
+          </div>
+        </div>
+
+        {% if is_live_gateway %}
+          <button id="rzpPayBtn" class="btn btn-electric btn-lg w-100 mb-3">
+            <i class="bi bi-credit-card me-2"></i>Pay via Razorpay Card / UPI Modal
+          </button>
+        {% else %}
+          <form method="POST" action="{{ url_for('orders.verify_payment') }}" data-loading="true">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="order_id" value="{{ order.id }}">
+            <input type="hidden" name="razorpay_order_id" value="{{ payment.razorpay_order_id }}">
+            <input type="hidden" name="razorpay_payment_id" value="{{ demo_payment_id }}">
+            <input type="hidden" name="razorpay_signature" value="{{ demo_signature }}">
+            <button type="submit" class="btn btn-electric btn-lg w-100 mb-3">
+              <i class="bi bi-check2-circle me-2"></i>I Have Paid — Confirm &amp; Go to Order
+            </button>
+          </form>
+        {% endif %}
+
+        <a href="{{ url_for('orders.order_details', order_id=order.id) }}" class="btn btn-outline-electric btn-sm">
+          Go to Order Details <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+{% if is_live_gateway %}
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+  const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute("content");
+  const rzpBtn = document.getElementById("rzpPayBtn");
+  if (rzpBtn) {
+    rzpBtn.addEventListener("click", () => {
+      const options = {
+        key: "{{ razorpay_key_id }}",
+        amount: "{{ amount_paise }}",
+        currency: "INR",
+        name: "HAYA MART",
+        description: "Order {{ order.order_number }}",
+        order_id: "{{ payment.razorpay_order_id }}",
+        prefill: {
+          name: "{{ order.shipping_name }}",
+          email: "{{ order.shipping_email }}",
+          contact: "{{ order.shipping_phone }}"
+        },
+        theme: { color: "#F43F5E" },
+        handler: async function (response) {
+          const res = await fetch("{{ url_for('orders.verify_payment') }}", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-CSRFToken": csrfToken
+            },
+            body: JSON.stringify({
+              order_id: {{ order.id }},
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature
+            })
+          });
+          const data = await res.json();
+          if (data.success) {
+            window.location.href = data.redirect_url;
+          } else {
+            window.showHmToast(data.message || "Payment verification failed.", "danger");
+          }
+        }
+      };
+      const rzp = new Razorpay(options);
+      rzp.open();
+    });
+  }
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}Shopping Cart — HAYA MART{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <span class="text-electric small fw-bold text-uppercase">Your Bag</span>
+      <h2 class="text-white fw-bold mb-0">Shopping Cart ({{ summary.item_count }})</h2>
+    </div>
+    <a href="{{ url_for('products.shop') }}" class="btn btn-outline-electric btn-sm">
+      <i class="bi bi-arrow-left me-1"></i>Continue Shopping
+    </a>
+  </div>
+
+  {% if cart.items %}
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="bg-card-dark p-4 d-grid gap-3">
+        {% for item in cart.items %}
+        <div class="row g-3 align-items-center pb-3 border-bottom border-secondary border-opacity-25">
+          <div class="col-3 col-md-2">
+            <img
+              src="{{ item.product.image_url if item.product.image_url.startswith('http') else url_for('static', filename=item.product.image_url) }}"
+              alt="{{ item.product.name }}" class="img-fluid rounded-3">
+          </div>
+          <div class="col-9 col-md-5">
+            <a href="{{ url_for('products.product_details', product_id=item.product.id) }}"
+              class="text-white fw-bold d-block">
+              {{ item.product.name }}
+            </a>
+            <span class="small text-muted-light">Unit: ₹{{ "{:,.2f}".format(item.product.final_price) }}</span>
+            {% if item.product.discount_percentage > 0 %}
+            <span class="badge bg-danger text-white ms-1">-{{ item.product.discount_percentage|int }}%</span>
+            {% endif %}
+          </div>
+          <div class="col-7 col-md-3">
+            <form method="POST" action="{{ url_for('cart.update_cart', item_id=item.id) }}" class="d-flex gap-2">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="number" name="quantity" value="{{ item.quantity }}" min="1" max="{{ item.product.stock }}"
+                class="form-control form-control-sm text-center" aria-label="Quantity">
+              <button type="submit" class="btn btn-outline-electric btn-sm">Update</button>
+            </form>
+          </div>
+          <div class="col-5 col-md-2 text-end">
+            <div class="fw-bold text-white mb-1">₹{{ "{:,.2f}".format(item.line_total) }}</div>
+            <form method="POST" action="{{ url_for('cart.remove_from_cart', item_id=item.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-link btn-sm text-danger p-0 text-decoration-none">
+                <i class="bi bi-trash me-1"></i>Remove
+              </button>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Summary & Coupons -->
+    <div class="col-lg-4">
+      <div class="bg-card-dark p-4">
+        <h5 class="text-white fw-bold mb-3">Order Summary</h5>
+
+        <!-- Coupon Form -->
+        {% if cart.coupon and summary.coupon_valid %}
+        <div class="alert alert-success py-2 px-3 d-flex justify-content-between align-items-center small">
+          <span><i class="bi bi-ticket-perforated me-1"></i><strong>{{ cart.coupon.code }}</strong> applied</span>
+          <form method="POST" action="{{ url_for('cart.remove_coupon') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-link btn-sm text-danger p-0">Remove</button>
+          </form>
+        </div>
+        {% else %}
+        <form method="POST" action="{{ url_for('cart.apply_coupon') }}" class="input-group mb-3">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="text" name="coupon_code" class="form-control form-control-sm"
+            placeholder="Coupon code (e.g. HAYA10)">
+          <button type="submit" class="btn btn-outline-electric btn-sm">Apply</button>
+        </form>
+        {% if summary.coupon_message %}
+        <div class="small text-warning mb-3">{{ summary.coupon_message }}</div>
+        {% endif %}
+        {% endif %}
+
+        <div class="d-grid gap-2 small">
+          <div class="d-flex justify-content-between">
+            <span class="text-muted-light">Subtotal</span>
+            <span class="text-white">₹{{ "{:,.2f}".format(summary.subtotal) }}</span>
+          </div>
+          <div class="d-flex justify-content-between">
+            <span class="text-muted-light">Coupon Discount</span>
+            <span class="text-success">-₹{{ "{:,.2f}".format(summary.discount_amount) }}</span>
+          </div>
+          <div class="d-flex justify-content-between">
+            <span class="text-muted-light">Shipping</span>
+            <span class="text-white">
+              {% if summary.shipping_fee == 0 %}
+              <span class="text-electric">FREE</span>
+              {% else %}
+              ₹{{ "{:,.2f}".format(summary.shipping_fee) }}
+              {% endif %}
+            </span>
+          </div>
+          <div class="d-flex justify-content-between">
+            <span class="text-muted-light">Estimated Tax (18% GST)</span>
+            <span class="text-white">₹{{ "{:,.2f}".format(summary.tax_amount) }}</span>
+          </div>
+          <hr class="border-secondary my-2">
+          <div class="d-flex justify-content-between fs-5 fw-bold">
+            <span class="text-white">Final Total</span>
+            <span class="text-electric">₹{{ "{:,.2f}".format(summary.total_amount) }}</span>
+          </div>
+        </div>
+
+        <div class="d-grid mt-4">
+          <a href="{{ url_for('orders.checkout') }}" class="btn btn-electric btn-lg">
+            Proceed to Checkout <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </div>
+        <p class="small text-muted-light text-center mt-3 mb-0">
+          <i class="bi bi-lock-fill text-electric me-1"></i>Protected by Razorpay &amp; 256-bit Encryption
+        </p>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="bg-card-dark p-5 text-center">
+    <i class="bi bi-bag-x text-electric display-3"></i>
+    <h3 class="text-white fw-bold mt-3">Your cart is empty</h3>
+    <p class="text-muted-light mb-4">Explore our flagship electronics, wearables, and urban gear to fill your bag.</p>
+    <a href="{{ url_for('products.shop') }}" class="btn btn-electric btn-lg px-4">Start Shopping</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

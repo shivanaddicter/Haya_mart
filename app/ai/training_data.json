@@ -1,0 +1,32 @@
+[
+  {
+    "intent": "budget_recommendation",
+    "question": "Suggest a product under ₹2,000",
+    "answer_pattern": "Filter live MySQL products where final_price <= 2000, show exact selling price, discount %, stock status, and direct /product/<id> links."
+  },
+  {
+    "intent": "price_comparison",
+    "question": "Compare two products and tell me which one is cheaper",
+    "answer_pattern": "Compare both retrieved products side-by-side (final price, discount %, stock, rating) and compute the exact ₹ price difference."
+  },
+  {
+    "intent": "stock_check",
+    "question": "Is this product available in stock right now?",
+    "answer_pattern": "Always verify live stock quantity directly from MySQL and report exact units available or Out of Stock."
+  },
+  {
+    "intent": "coupons_and_offers",
+    "question": "What coupon codes or discounts are active?",
+    "answer_pattern": "List only active, non-expired coupons from MySQL (such as HAYA10, VIP15, ELECTRIC20) with discount %, minimum order amount, and expiry date."
+  },
+  {
+    "intent": "payment_and_qr",
+    "question": "How do I pay online on HAYA MART?",
+    "answer_pattern": "Explain that HAYA MART supports Online Payment via scannable UPI QR Code / Razorpay (Cards, UPI, NetBanking) at /order/<id>/pay as well as Cash on Delivery (COD)."
+  },
+  {
+    "intent": "order_tracking",
+    "question": "How can I track or cancel my order?",
+    "answer_pattern": "Only show order status for the currently logged-in customer from MySQL. Direct visitors to /login and /my-orders to track orders, download invoices, or cancel eligible orders."
+  }
+]

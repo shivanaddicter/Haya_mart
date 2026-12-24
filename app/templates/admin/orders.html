@@ -1,0 +1,63 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Manage Orders — HAYA MART Admin{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+  <div>
+    <span class="text-electric small fw-bold text-uppercase">Fulfillment</span>
+    <h2 class="text-white fw-bold mb-0">Order Management</h2>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('admin.orders') }}" class="btn btn-sm {% if not status_filter %}btn-electric{% else %}btn-outline-electric{% endif %}">All</a>
+    {% for s in valid_statuses %}
+      <a href="{{ url_for('admin.orders', status=s) }}" class="btn btn-sm {% if status_filter == s %}btn-electric{% else %}btn-outline-electric{% endif %}">{{ s }}</a>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="bg-card-dark p-4 table-responsive">
+  <table class="table table-dark-hm align-middle mb-0">
+    <thead>
+      <tr>
+        <th>Order #</th>
+        <th>Customer</th>
+        <th>Total</th>
+        <th>Payment</th>
+        <th>Current Status</th>
+        <th>Update Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for o in orders %}
+        <tr>
+          <td>
+            <div class="fw-bold text-electric">{{ o.order_number }}</div>
+            <div class="small text-muted-light">{{ o.created_at.strftime('%d %b %Y') }}</div>
+          </td>
+          <td class="small">
+            <div class="text-white fw-semibold">{{ o.shipping_name }}</div>
+            <div class="text-muted-light">{{ o.shipping_email }}</div>
+          </td>
+          <td class="fw-bold text-white">₹{{ "{:,.2f}".format(o.total_amount) }}</td>
+          <td class="small">{{ o.payment_method }} &bull; {{ o.payment_status }}</td>
+          <td><span class="badge bg-primary-subtle text-primary border border-primary-subtle">{{ o.status }}</span></td>
+          <td>
+            <form method="POST" action="{{ url_for('admin.update_order_status', order_id=o.id) }}" class="d-flex gap-2">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <select name="status" class="form-select form-select-sm" style="max-width: 155px;">
+                {% for s in valid_statuses %}
+                  <option value="{{ s }}" {% if o.status == s %}selected{% endif %}>{{ s }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="btn btn-outline-electric btn-sm">Update</button>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="text-muted-light small">No orders match this filter.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+

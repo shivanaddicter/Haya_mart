@@ -1,0 +1,279 @@
+{% extends "base.html" %}
+{% block title %}HAYA MART — Tech Accessories &amp; Lifestyle Flagship{% endblock %}
+
+{% block content %}
+<!-- Hero Banner -->
+<section class="hm-hero py-5 py-lg-6">
+  <div class="container py-4">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <div class="hm-hero-badge mb-3">
+          <i class="bi bi-stars"></i> Rose, Blue &amp; Crimson Collection
+        </div>
+        <h1 class="hm-hero-title mb-3">
+          Everyday Tech &amp; <span class="text-electric">Studio Accessories</span> Reimagined.
+        </h1>
+        <p class="lead text-muted-light mb-4">
+          Shop wireless ANC audio, sapphire smartwatches, CNC keyboards, USB-C hubs, and urban carry—backed by instant Razorpay checkout and live order tracking.
+        </p>
+        <div class="d-flex flex-wrap gap-2 mb-4">
+          <a href="{{ url_for('products.shop') }}" class="btn btn-electric btn-lg px-4">
+            Shop Collection <i class="bi bi-arrow-right ms-2"></i>
+          </a>
+          {% if not current_user.is_authenticated %}
+            <a href="{{ url_for('auth.login') }}" class="btn btn-outline-electric btn-lg px-3">
+              <i class="bi bi-person me-1"></i>Customer Login
+            </a>
+            <a href="{{ url_for('admin.login') }}" class="btn btn-outline-danger btn-lg px-3 fw-semibold">
+              <i class="bi bi-shield-lock me-1"></i>Admin Login
+            </a>
+          {% else %}
+            <a href="{{ url_for('products.shop', tag='trending') }}" class="btn btn-outline-electric btn-lg px-4">
+              Trending Drops
+            </a>
+          {% endif %}
+        </div>
+        <div class="row g-3 pt-3 border-top border-danger-subtle">
+          <div class="col-4">
+            <div class="fs-4 fw-bold text-rose">48h</div>
+            <div class="small text-muted-light">Express Dispatch</div>
+          </div>
+          <div class="col-4">
+            <div class="fs-4 fw-bold text-electric">4.9/5</div>
+            <div class="small text-muted-light">Verified Rating</div>
+          </div>
+          <div class="col-4">
+            <div class="fs-4 fw-bold text-crimson">100%</div>
+            <div class="small text-muted-light">Authentic Gear</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        {% if hero_product %}
+          <div class="hm-hero-showcase p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <span class="badge bg-danger text-white fw-bold px-3 py-2">FLAGSHIP SPOTLIGHT</span>
+              <span class="text-rose fw-bold">-{{ hero_product.discount_percentage|int }}% OFF</span>
+            </div>
+            <img src="{{ hero_product.image_url if hero_product.image_url.startswith('http') else url_for('static', filename=hero_product.image_url) }}"
+                 alt="{{ hero_product.name }}" class="img-fluid rounded-4 mb-3 w-100" style="max-height: 320px; object-fit: cover;">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+              <div>
+                <h5 class="fw-bold mb-1">{{ hero_product.name }}</h5>
+                <div class="d-flex align-items-baseline gap-2">
+                  <span class="fs-4 fw-bold text-electric">₹{{ "{:,.2f}".format(hero_product.final_price) }}</span>
+                  <span class="small text-muted-light text-decoration-line-through">₹{{ "{:,.0f}".format(hero_product.price) }}</span>
+                </div>
+              </div>
+              <a href="{{ url_for('products.product_details', product_id=hero_product.id) }}" class="btn btn-electric px-4">
+                Shop Now
+              </a>
+            </div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Dual Access Portal: Customer Login & Admin Login -->
+<section class="py-4 bg-carbon border-bottom border-danger-subtle">
+  <div class="container">
+    <div class="row g-3">
+      <div class="col-md-6">
+        <div class="bg-card-dark p-4 h-100 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 border-primary border-opacity-25">
+          <div>
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle mb-2">CUSTOMER PORTAL</span>
+            <h5 class="fw-bold mb-1"><i class="bi bi-person-circle text-electric me-2"></i>Customer Login</h5>
+            <p class="small text-muted-light mb-0">Sign in to manage your cart, apply coupons, pay via UPI QR, and track orders.</p>
+          </div>
+          <div class="d-flex flex-column gap-2 flex-shrink-0">
+            <a href="{{ url_for('auth.login') }}" class="btn btn-electric btn-sm px-4">Customer Login</a>
+            <a href="{{ url_for('auth.register') }}" class="btn btn-outline-electric btn-sm px-4">New Register</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-6">
+        <div class="bg-card-dark p-4 h-100 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 border-danger border-opacity-25">
+          <div>
+            <span class="badge bg-danger-subtle text-danger border border-danger-subtle mb-2">STAFF CONTROL</span>
+            <h5 class="fw-bold mb-1"><i class="bi bi-shield-lock-fill text-rose me-2"></i>Admin Login</h5>
+            <p class="small text-muted-light mb-0">Access store analytics, product &amp; stock CRUD, customer management, and coupons.</p>
+          </div>
+          <div class="flex-shrink-0">
+            <a href="{{ url_for('admin.login') }}" class="btn btn-danger btn-sm px-4 fw-bold">Admin Login</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Product Categories -->
+<section class="py-5">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-end mb-4">
+      <div>
+        <span class="text-rose small fw-bold text-uppercase">Browse by Department</span>
+        <h2 class="fw-bold mb-0">Product Categories</h2>
+      </div>
+      <a href="{{ url_for('products.shop') }}" class="btn btn-outline-electric btn-sm">View Catalog</a>
+    </div>
+    <div class="row g-3">
+      {% for cat in categories %}
+        <div class="col-6 col-md-4 col-lg-3">
+          <a href="{{ url_for('products.shop', category=cat.slug) }}" class="text-decoration-none">
+            <div class="hm-category-card p-3 text-center">
+              <div class="hm-category-icon mx-auto mb-3">
+                <i class="bi {{ cat.icon }}"></i>
+              </div>
+              <h6 class="fw-bold mb-1 small">{{ cat.name }}</h6>
+              <span class="text-rose fw-semibold" style="font-size: 0.78rem;">Explore <i class="bi bi-chevron-right"></i></span>
+            </div>
+          </a>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Featured Products -->
+<section class="py-5 bg-carbon border-top border-bottom border-danger-subtle">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-end mb-4">
+      <div>
+        <span class="text-electric small fw-bold text-uppercase">Curated Flagships</span>
+        <h2 class="fw-bold mb-0">Featured Accessories</h2>
+      </div>
+      <a href="{{ url_for('products.shop', tag='featured') }}" class="btn btn-outline-electric btn-sm">See All Featured</a>
+    </div>
+    <div class="row g-4">
+      {% for product in featured_products %}
+        <div class="col-sm-6 col-lg-3">
+          {% include "partials/_product_card.html" %}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Special Offers Banner -->
+<section class="py-5">
+  <div class="container">
+    <div class="hm-offer-banner p-4 p-lg-5">
+      <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+          <span class="badge bg-danger text-white fw-bold mb-2">LIMITED RED-TAG OFFER</span>
+          <h2 class="fw-bold mb-2">Save up to 20% with Active HAYA MART Coupons</h2>
+          <p class="text-muted-light mb-3">
+            Apply <code class="text-danger bg-white px-2 py-1 rounded border border-danger-subtle">HAYA10</code> for 10% off orders ₹999+ or
+            <code class="text-primary bg-white px-2 py-1 rounded border border-primary-subtle">ELECTRIC20</code> for 20% off orders ₹4,999+ directly in your cart.
+          </p>
+          <div class="d-flex flex-wrap gap-2">
+            {% for coupon in active_coupons %}
+              <span class="badge bg-white border border-danger text-danger px-3 py-2 shadow-sm">
+                <i class="bi bi-ticket-perforated me-1"></i>{{ coupon.code }} — {{ coupon.discount_percentage|int }}% OFF
+              </span>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="col-lg-4 text-lg-end">
+          <a href="{{ url_for('products.shop', sort='discount') }}" class="btn btn-electric btn-lg px-4">
+            Unlock Deals <i class="bi bi-lightning-fill ms-1"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Trending Products -->
+<section class="py-5">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-end mb-4">
+      <div>
+        <span class="text-rose small fw-bold text-uppercase">Most Wanted</span>
+        <h2 class="fw-bold mb-0">Trending Products</h2>
+      </div>
+      <a href="{{ url_for('products.shop', tag='trending') }}" class="btn btn-outline-electric btn-sm">View Trending</a>
+    </div>
+    <div class="row g-4">
+      {% for product in trending_products %}
+        <div class="col-sm-6 col-lg-3">
+          {% include "partials/_product_card.html" %}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- New Arrivals -->
+<section class="py-5 bg-carbon border-top border-bottom border-danger-subtle">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-end mb-4">
+      <div>
+        <span class="text-crimson small fw-bold text-uppercase">Fresh Off The Line</span>
+        <h2 class="fw-bold mb-0">New Arrivals</h2>
+      </div>
+      <a href="{{ url_for('products.shop', tag='new') }}" class="btn btn-outline-electric btn-sm">Explore New</a>
+    </div>
+    <div class="row g-4">
+      {% for product in new_arrivals %}
+        <div class="col-sm-6 col-lg-3">
+          {% include "partials/_product_card.html" %}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Customer Reviews -->
+<section class="py-5">
+  <div class="container">
+    <div class="text-center mb-4">
+      <span class="text-rose small fw-bold text-uppercase">Verified Community</span>
+      <h2 class="fw-bold">Customer Reviews</h2>
+    </div>
+    <div class="row g-4">
+      {% for review in top_reviews %}
+        <div class="col-md-4">
+          <div class="bg-card-dark p-4 h-100 d-flex flex-column">
+            <div class="text-warning mb-2">
+              {% for _ in range(review.rating) %}<i class="bi bi-star-fill"></i>{% endfor %}
+            </div>
+            <h6 class="fw-bold">{{ review.title }}</h6>
+            <p class="text-muted-light small flex-grow-1">"{{ review.comment }}"</p>
+            <div class="d-flex justify-content-between align-items-center pt-2 border-top border-secondary-subtle small">
+              <span class="fw-semibold">{{ review.user.full_name }}</span>
+              <span class="text-electric fw-semibold">{{ review.product.name[:24] }}</span>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Newsletter -->
+<section class="py-5">
+  <div class="container">
+    <div class="hm-offer-banner p-4 p-lg-5 text-center">
+      <span class="text-rose small fw-bold text-uppercase">Stay Plugged In</span>
+      <h3 class="fw-bold mt-1 mb-2">Join the HAYA MART Insider List</h3>
+      <p class="text-muted-light mb-4">Get early access to new accessory drops, restock alerts, and subscriber-only coupons.</p>
+      <form id="hmNewsletterForm" action="{{ url_for('main.subscribe_newsletter') }}" method="POST" class="row g-2 justify-content-center mx-auto" style="max-width: 520px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="col-sm-8">
+          <input type="email" name="email" class="form-control" placeholder="Enter your email address" required>
+        </div>
+        <div class="col-sm-4 d-grid">
+          <button type="submit" class="btn btn-electric">Subscribe</button>
+        </div>
+      </form>
+      <div id="hmNewsletterMsg" class="small mt-2"></div>
+    </div>
+  </div>
+</section>
+{% endblock %}

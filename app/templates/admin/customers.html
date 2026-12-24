@@ -1,0 +1,51 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Customers — HAYA MART Admin{% endblock %}
+
+{% block admin_content %}
+<div class="mb-4">
+  <span class="text-electric small fw-bold text-uppercase">CRM</span>
+  <h2 class="text-white fw-bold mb-0">Customer Accounts ({{ customers|length }})</h2>
+</div>
+
+<div class="bg-card-dark p-4 table-responsive">
+  <table class="table table-dark-hm align-middle mb-0">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Email</th>
+        <th>Phone</th>
+        <th>Orders</th>
+        <th>Status</th>
+        <th class="text-end">Manage</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in customers %}
+        <tr>
+          <td class="fw-bold text-white">{{ c.full_name }}</td>
+          <td class="small">{{ c.email }}</td>
+          <td class="small">{{ c.phone }}</td>
+          <td>{{ c.orders.count() }}</td>
+          <td>
+            {% if c.is_active %}
+              <span class="badge bg-success">Active</span>
+            {% else %}
+              <span class="badge bg-danger">Suspended</span>
+            {% endif %}
+          </td>
+          <td class="text-end">
+            <a href="{{ url_for('admin.customer_detail', user_id=c.id) }}" class="btn btn-outline-electric btn-sm">Details</a>
+            <form method="POST" action="{{ url_for('admin.toggle_customer_status', user_id=c.id) }}" class="d-inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm {% if c.is_active %}btn-outline-warning{% else %}btn-outline-success{% endif %}">
+                {% if c.is_active %}Suspend{% else %}Activate{% endif %}
+              </button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+

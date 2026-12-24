@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Shop All Products — HAYA MART{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row g-4">
+    <!-- Filter Sidebar -->
+    <div class="col-lg-3">
+      <div class="bg-card-dark p-4 sticky-top" style="top: 90px;">
+        <h5 class="fw-bold mb-3"><i class="bi bi-sliders text-rose me-2"></i>Filter Catalog</h5>
+        <form method="GET" action="{{ url_for('products.shop') }}" class="d-grid gap-3">
+          <div>
+            <label class="form-label small">Search Keyword</label>
+            <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Product, brand, SKU...">
+          </div>
+
+          <div>
+            <label class="form-label small">Category</label>
+            <select name="category" class="form-select form-select-sm">
+              <option value="">All Categories</option>
+              {% for cat in categories %}
+                <option value="{{ cat.slug }}" {% if active_category and active_category.id == cat.id %}selected{% endif %}>
+                  {{ cat.name }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div>
+            <label class="form-label small">Collection</label>
+            <select name="tag" class="form-select form-select-sm">
+              <option value="">All Collections</option>
+              <option value="featured" {% if tag == 'featured' %}selected{% endif %}>Featured Drops</option>
+              <option value="trending" {% if tag == 'trending' %}selected{% endif %}>Trending Now</option>
+              <option value="new" {% if tag == 'new' %}selected{% endif %}>New Arrivals</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="form-label small">Sort By</label>
+            <select name="sort" class="form-select form-select-sm">
+              <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Newest First</option>
+              <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+              <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
+              <option value="rating" {% if sort == 'rating' %}selected{% endif %}>Top Rated</option>
+              <option value="discount" {% if sort == 'discount' %}selected{% endif %}>Biggest Discount</option>
+            </select>
+          </div>
+
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="in_stock" value="1" id="inStockOnly" {% if in_stock %}checked{% endif %}>
+            <label class="form-check-label small" for="inStockOnly">In Stock Only</label>
+          </div>
+
+          <button type="submit" class="btn btn-electric btn-sm">Apply Filters</button>
+          <a href="{{ url_for('products.shop') }}" class="btn btn-outline-secondary btn-sm">Reset Filters</a>
+        </form>
+      </div>
+    </div>
+
+    <!-- Product Grid -->
+    <div class="col-lg-9">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+        <div>
+          <span class="text-rose small fw-bold text-uppercase">HAYA MART Catalog</span>
+          <h2 class="fw-bold mb-0">
+            {% if active_category %}{{ active_category.name }}{% else %}All Products &amp; Accessories{% endif %}
+          </h2>
+        </div>
+        <span class="text-muted-light small">Showing {{ products|length }} of {{ pagination.total }} items</span>
+      </div>
+
+      {% if products %}
+        <div class="row g-4">
+          {% for product in products %}
+            <div class="col-sm-6 col-xl-4">
+              {% include "partials/_product_card.html" %}
+            </div>
+          {% endfor %}
+        </div>
+
+        {% if pagination.pages > 1 %}
+          <nav class="mt-5" aria-label="Product pagination">
+            <ul class="pagination justify-content-center">
+              {% for p in pagination.iter_pages() %}
+                {% if p %}
+                  <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                    <a class="page-link"
+                       href="{{ url_for('products.shop', page=p, q=q, category=active_category.slug if active_category else '', tag=tag, sort=sort, in_stock='1' if in_stock else '') }}">
+                      {{ p }}
+                    </a>
+                  </li>
+                {% else %}
+                  <li class="page-item disabled"><span class="page-link">...</span></li>
+                {% endif %}
+              {% endfor %}
+            </ul>
+          </nav>
+        {% endif %}
+      {% else %}
+        <div class="bg-card-dark p-5 text-center">
+          <i class="bi bi-search text-rose display-4"></i>
+          <h4 class="fw-bold mt-3">No matching products found</h4>
+          <p class="text-muted-light mb-4">Try clearing some filters or searching with another keyword.</p>
+          <a href="{{ url_for('products.shop') }}" class="btn btn-electric">View All Products</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}Checkout — HAYA MART{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="mb-4">
+    <span class="text-electric small fw-bold text-uppercase">Secure Checkout</span>
+    <h2 class="text-white fw-bold mb-0">Shipping &amp; Payment</h2>
+  </div>
+
+  <form method="POST" action="{{ url_for('orders.place_order') }}" data-loading="true">
+    {{ form.hidden_tag() }}
+    <div class="row g-4">
+      <div class="col-lg-8 d-grid gap-4">
+        <!-- Shipping Details -->
+        <div class="bg-card-dark p-4">
+          <h5 class="text-white fw-bold mb-3"><i class="bi bi-geo-alt text-electric me-2"></i>1. Shipping Address</h5>
+
+          {% if addresses %}
+            <div class="mb-3">
+              <label class="form-label">{{ form.address_id.label.text }}</label>
+              {{ form.address_id(class="form-select", id="savedAddressSelect") }}
+            </div>
+          {% else %}
+            <input type="hidden" name="address_id" value="0">
+          {% endif %}
+
+          <div id="newAddressFields" class="{% if addresses %}d-none{% endif %}">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">Recipient Full Name</label>
+                {{ form.full_name(class="form-control", placeholder="Full Name") }}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Phone Number</label>
+                {{ form.phone(class="form-control", placeholder="+91 9876543210") }}
+              </div>
+              <div class="col-12">
+                <label class="form-label">Address Line 1</label>
+                {{ form.address_line1(class="form-control", placeholder="House/Flat No, Building, Street") }}
+              </div>
+              <div class="col-12">
+                <label class="form-label">Address Line 2 (Optional)</label>
+                {{ form.address_line2(class="form-control", placeholder="Landmark, Area") }}
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">City</label>
+                {{ form.city(class="form-control") }}
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">State</label>
+                {{ form.state(class="form-control") }}
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">Postal Code</label>
+                {{ form.postal_code(class="form-control") }}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Country</label>
+                {{ form.country(class="form-control") }}
+              </div>
+              <div class="col-md-6 d-flex align-items-end">
+                <div class="form-check">
+                  {{ form.save_address(class="form-check-input") }}
+                  <label class="form-check-label small" for="{{ form.save_address.id }}">Save address to profile</label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="row g-3 mt-2">
+            <div class="col-md-6">
+              <label class="form-label">{{ form.email.label.text }}</label>
+              {{ form.email(class="form-control", required=True) }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">{{ form.notes.label.text }}</label>
+              {{ form.notes(class="form-control", rows="1", placeholder="Leave at security desk, etc.") }}
+            </div>
+          </div>
+        </div>
+
+        <!-- Payment Method -->
+        <div class="bg-card-dark p-4">
+          <h5 class="text-white fw-bold mb-3"><i class="bi bi-credit-card-2-front text-electric me-2"></i>2. Payment Method</h5>
+          <div class="mb-2">
+            {{ form.payment_method(class="form-select") }}
+          </div>
+          <p class="small text-muted-light mb-0">
+            Razorpay supports Credit/Debit Cards, UPI, NetBanking, and Wallets with HMAC-SHA256 signature verification.
+          </p>
+        </div>
+      </div>
+
+      <!-- Order Summary -->
+      <div class="col-lg-4">
+        <div class="bg-card-dark p-4 sticky-top" style="top: 90px;">
+          <h5 class="text-white fw-bold mb-3">Order Summary</h5>
+          <div class="d-grid gap-2 mb-3">
+            {% for item in cart.items %}
+              <div class="d-flex justify-content-between small">
+                <span class="text-dark text-truncate me-2">{{ item.product.name }} &times; {{ item.quantity }}</span>
+                <span class="text-white fw-semibold">₹{{ "{:,.2f}".format(item.line_total) }}</span>
+              </div>
+            {% endfor %}
+          </div>
+          <hr class="border-secondary">
+          <div class="d-grid gap-2 small">
+            <div class="d-flex justify-content-between">
+              <span class="text-muted-light">Subtotal</span>
+              <span class="text-white">₹{{ "{:,.2f}".format(summary.subtotal) }}</span>
+            </div>
+            <div class="d-flex justify-content-between">
+              <span class="text-muted-light">Discount</span>
+              <span class="text-success">-₹{{ "{:,.2f}".format(summary.discount_amount) }}</span>
+            </div>
+            <div class="d-flex justify-content-between">
+              <span class="text-muted-light">Shipping</span>
+              <span class="text-white">{% if summary.shipping_fee == 0 %}FREE{% else %}₹{{ "{:,.2f}".format(summary.shipping_fee) }}{% endif %}</span>
+            </div>
+            <div class="d-flex justify-content-between">
+              <span class="text-muted-light">GST (18%)</span>
+              <span class="text-white">₹{{ "{:,.2f}".format(summary.tax_amount) }}</span>
+            </div>
+            <hr class="border-secondary my-2">
+            <div class="d-flex justify-content-between fs-5 fw-bold">
+              <span class="text-white">Total Payable</span>
+              <span class="text-electric">₹{{ "{:,.2f}".format(summary.total_amount) }}</span>
+            </div>
+          </div>
+          <div class="d-grid mt-4">
+            <button type="submit" class="btn btn-electric btn-lg">Place Order</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  const selectEl = document.getElementById("savedAddressSelect");
+  const newFields = document.getElementById("newAddressFields");
+  if (selectEl && newFields) {
+    const syncFields = () => {
+      newFields.classList.toggle("d-none", selectEl.value !== "0");
+    };
+    selectEl.addEventListener("change", syncFields);
+    syncFields();
+  }
+</script>
+{% endblock %}
+

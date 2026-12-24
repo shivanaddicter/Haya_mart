@@ -1,0 +1,71 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}{{ mode }} Product — HAYA MART Admin{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h2 class="text-white fw-bold mb-0">{{ mode }} Product</h2>
+  <a href="{{ url_for('admin.products') }}" class="btn btn-outline-electric btn-sm">Back to Products</a>
+</div>
+
+<div class="bg-card-dark p-4">
+  <form method="POST" enctype="multipart/form-data">
+    {{ form.hidden_tag() }}
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label">{{ form.name.label.text }}</label>
+        {{ form.name(class="form-control") }}
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">{{ form.sku.label.text }}</label>
+        {{ form.sku(class="form-control") }}
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">{{ form.brand.label.text }}</label>
+        {{ form.brand(class="form-control") }}
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">{{ form.category_id.label.text }}</label>
+        {{ form.category_id(class="form-select") }}
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">{{ form.price.label.text }}</label>
+        {{ form.price(class="form-control") }}
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">{{ form.discount_percentage.label.text }}</label>
+        {{ form.discount_percentage(class="form-control") }}
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">{{ form.stock.label.text }}</label>
+        {{ form.stock(class="form-control") }}
+      </div>
+      <div class="col-12">
+        <label class="form-label">{{ form.short_description.label.text }}</label>
+        {{ form.short_description(class="form-control") }}
+      </div>
+      <div class="col-12">
+        <label class="form-label">{{ form.description.label.text }}</label>
+        {{ form.description(class="form-control", rows="4") }}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">{{ form.image_file.label.text }}</label>
+        {{ form.image_file(class="form-control") }}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">{{ form.image_url.label.text }}</label>
+        {{ form.image_url(class="form-control", placeholder="images/products/hm-pulse-anc.jpg or https://...") }}
+      </div>
+      <div class="col-12 d-flex flex-wrap gap-4 pt-2">
+        <div class="form-check">{{ form.is_featured(class="form-check-input") }} <label class="form-check-label" for="{{ form.is_featured.id }}">Featured</label></div>
+        <div class="form-check">{{ form.is_trending(class="form-check-input") }} <label class="form-check-label" for="{{ form.is_trending.id }}">Trending</label></div>
+        <div class="form-check">{{ form.is_new_arrival(class="form-check-input") }} <label class="form-check-label" for="{{ form.is_new_arrival.id }}">New Arrival</label></div>
+        <div class="form-check">{{ form.is_active(class="form-check-input") }} <label class="form-check-label" for="{{ form.is_active.id }}">Active in Storefront</label></div>
+      </div>
+    </div>
+    <div class="mt-4">
+      <button type="submit" class="btn btn-electric px-4">{{ mode }} Product</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+

@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}My Profile — HAYA MART{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+      <span class="text-electric small fw-bold text-uppercase">Customer Account</span>
+      <h2 class="text-white fw-bold mb-0">{{ current_user.full_name }}</h2>
+    </div>
+    <a href="{{ url_for('orders.my_orders') }}" class="btn btn-outline-electric">
+      <i class="bi bi-box-seam me-1"></i>View My Orders
+    </a>
+  </div>
+
+  <div class="row g-4">
+    <!-- Profile Form -->
+    <div class="col-lg-5">
+      <div class="bg-card-dark p-4">
+        <h5 class="text-white fw-bold mb-3"><i class="bi bi-person-gear text-electric me-2"></i>Account Details</h5>
+        <form method="POST" action="{{ url_for('auth.profile') }}" data-loading="true">
+          {{ profile_form.hidden_tag() }}
+          <input type="hidden" name="form_name" value="profile">
+          <div class="mb-3">
+            <label class="form-label">Email Address</label>
+            <input type="email" class="form-control" value="{{ current_user.email }}" disabled>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">{{ profile_form.full_name.label.text }}</label>
+            {{ profile_form.full_name(class="form-control") }}
+          </div>
+          <div class="mb-3">
+            <label class="form-label">{{ profile_form.phone.label.text }}</label>
+            {{ profile_form.phone(class="form-control") }}
+          </div>
+          <hr class="border-secondary my-3">
+          <h6 class="text-white fw-semibold small mb-2">Change Password (Optional)</h6>
+          <div class="mb-3">
+            <label class="form-label">{{ profile_form.current_password.label.text }}</label>
+            {{ profile_form.current_password(class="form-control", placeholder="Required only if changing password") }}
+          </div>
+          <div class="mb-3">
+            <label class="form-label">{{ profile_form.new_password.label.text }}</label>
+            {{ profile_form.new_password(class="form-control", placeholder="New password (min 6 chars)") }}
+          </div>
+          <button type="submit" class="btn btn-electric w-100">Save Profile</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Addresses & Wishlist -->
+    <div class="col-lg-7 d-grid gap-4">
+      <div class="bg-card-dark p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="text-white fw-bold mb-0"><i class="bi bi-geo-alt text-electric me-2"></i>Saved Shipping Addresses</h5>
+          <button class="btn btn-outline-electric btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#addAddressForm">
+            <i class="bi bi-plus-lg me-1"></i>Add Address
+          </button>
+        </div>
+
+        <div class="collapse mb-4" id="addAddressForm">
+          <form method="POST" action="{{ url_for('auth.add_address') }}" class="p-3 rounded-3 border border-info border-opacity-25 bg-obsidian">
+            {{ address_form.hidden_tag() }}
+            <div class="row g-2">
+              <div class="col-md-4">
+                <label class="form-label small">{{ address_form.label.label.text }}</label>
+                {{ address_form.label(class="form-select form-select-sm") }}
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small">{{ address_form.full_name.label.text }}</label>
+                {{ address_form.full_name(class="form-control form-control-sm") }}
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small">{{ address_form.phone.label.text }}</label>
+                {{ address_form.phone(class="form-control form-control-sm") }}
+              </div>
+              <div class="col-12">
+                <label class="form-label small">{{ address_form.address_line1.label.text }}</label>
+                {{ address_form.address_line1(class="form-control form-control-sm") }}
+              </div>
+              <div class="col-12">
+                <label class="form-label small">{{ address_form.address_line2.label.text }}</label>
+                {{ address_form.address_line2(class="form-control form-control-sm") }}
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small">{{ address_form.city.label.text }}</label>
+                {{ address_form.city(class="form-control form-control-sm") }}
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small">{{ address_form.state.label.text }}</label>
+                {{ address_form.state(class="form-control form-control-sm") }}
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small">{{ address_form.postal_code.label.text }}</label>
+                {{ address_form.postal_code(class="form-control form-control-sm") }}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small">{{ address_form.country.label.text }}</label>
+                {{ address_form.country(class="form-control form-control-sm") }}
+              </div>
+              <div class="col-md-6 d-flex align-items-end">
+                <div class="form-check">
+                  {{ address_form.is_default(class="form-check-input") }}
+                  <label class="form-check-label small" for="{{ address_form.is_default.id }}">Default address</label>
+                </div>
+              </div>
+              <div class="col-12 mt-2">
+                <button type="submit" class="btn btn-electric btn-sm">Save Address</button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div class="row g-3">
+          {% for addr in addresses %}
+            <div class="col-md-6">
+              <div class="p-3 rounded-3 border {% if addr.is_default %}border-info{% else %}border-secondary border-opacity-25{% endif %} bg-obsidian h-100 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <span class="badge bg-dark border border-info text-electric">{{ addr.label }}</span>
+                  {% if addr.is_default %}<span class="badge bg-danger text-white">Default</span>{% endif %}
+                </div>
+                <strong class="text-white small">{{ addr.full_name }}</strong>
+                <span class="text-muted-light small">{{ addr.phone }}</span>
+                <p class="text-muted-light small mt-1 mb-2 flex-grow-1">
+                  {{ addr.formatted_address() }}, {{ addr.city }}, {{ addr.state }} - {{ addr.postal_code }}, {{ addr.country }}
+                </p>
+                <div class="d-flex gap-2">
+                  {% if not addr.is_default %}
+                    <form method="POST" action="{{ url_for('auth.set_default_address', address_id=addr.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn btn-outline-electric btn-sm">Set Default</button>
+                    </form>
+                  {% endif %}
+                  <form method="POST" action="{{ url_for('auth.delete_address', address_id=addr.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          {% else %}
+            <div class="col-12 text-muted-light small">No saved addresses yet. Add one above for faster checkout.</div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Wishlist -->
+      <div class="bg-card-dark p-4">
+        <h5 class="text-white fw-bold mb-3"><i class="bi bi-heart text-electric me-2"></i>Saved Wishlist ({{ wishlist_items|length }})</h5>
+        <div class="row g-3">
+          {% for entry in wishlist_items %}
+            <div class="col-md-6">
+              <div class="d-flex gap-3 align-items-center p-2 rounded-3 bg-obsidian border border-secondary border-opacity-25">
+                <img src="{{ entry.product.image_url if entry.product.image_url.startswith('http') else url_for('static', filename=entry.product.image_url) }}"
+                     alt="{{ entry.product.name }}" class="rounded-2" style="width: 64px; height: 64px; object-fit: cover;">
+                <div class="flex-grow-1 min-w-0">
+                  <a href="{{ url_for('products.product_details', product_id=entry.product.id) }}" class="text-white fw-semibold small d-block text-truncate">
+                    {{ entry.product.name }}
+                  </a>
+                  <span class="text-electric fw-bold small">₹{{ "{:,.2f}".format(entry.product.final_price) }}</span>
+                </div>
+                <button type="button" class="btn btn-outline-danger btn-sm js-wishlist-toggle"
+                        data-url="{{ url_for('products.toggle_wishlist', product_id=entry.product.id) }}" title="Remove">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </div>
+            </div>
+          {% else %}
+            <div class="col-12 text-muted-light small">Your wishlist is empty. Tap the heart icon on any product to save it.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

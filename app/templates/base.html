@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}HAYA MART — Modern Tech, Accessories &amp; Lifestyle{% endblock %}</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/chatbot.css') }}" rel="stylesheet">
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+  <!-- Top Announcement Bar -->
+  <div class="hm-announcement py-2 text-center text-white no-print">
+    <div class="container">
+      <span class="badge bg-white text-danger fw-bold me-2">ROSE &amp; BLUE DROP</span>
+      Free Express Shipping on orders above ₹999 &bull; Use code <strong class="text-warning">HAYA10</strong> for 10% OFF
+    </div>
+  </div>
+
+  <!-- Primary Navigation -->
+  <nav class="navbar navbar-expand-lg navbar-light hm-navbar sticky-top py-3 no-print">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center gap-2" href="{{ url_for('main.index') }}">
+        <span class="hm-logo-mark"><i class="bi bi-lightning-charge-fill"></i></span>
+        <span class="hm-brand-text">HAYA <span>MART</span></span>
+      </a>
+
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#hmNavbar" aria-controls="hmNavbar" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse gap-3" id="hmNavbar">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3">
+          <li class="nav-item">
+            <a class="nav-link {% if request.endpoint == 'main.index' %}active{% endif %}" href="{{ url_for('main.index') }}">Home</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if request.endpoint == 'products.shop' %}active{% endif %}" href="{{ url_for('products.shop') }}">Shop</a>
+          </li>
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+              Categories
+            </a>
+            <ul class="dropdown-menu dropdown-menu-dark-hm">
+              <li><a class="dropdown-item" href="{{ url_for('products.shop') }}">All Accessories &amp; Gear</a></li>
+              <li><hr class="dropdown-divider"></li>
+              {% for cat in nav_categories %}
+                <li>
+                  <a class="dropdown-item" href="{{ url_for('products.shop', category=cat.slug) }}">
+                    <i class="bi {{ cat.icon }} me-2 text-rose"></i>{{ cat.name }}
+                  </a>
+                </li>
+              {% endfor %}
+            </ul>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="{{ url_for('products.shop', sort='discount') }}">Hot Offers</a>
+          </li>
+        </ul>
+
+        <!-- Search Bar -->
+        <form class="d-flex hm-search-wrap flex-grow-1 flex-lg-grow-0 me-lg-2" role="search" action="{{ url_for('products.shop') }}" method="GET">
+          <input class="form-control form-control-sm" type="search" name="q" value="{{ request.args.get('q', '') }}" placeholder="Search accessories, audio, watches..." aria-label="Search products">
+          <button class="btn btn-search btn-sm" type="submit" aria-label="Search">
+            <i class="bi bi-search"></i>
+          </button>
+        </form>
+
+        <!-- Account & Cart Actions -->
+        <div class="d-flex align-items-center gap-2 mt-2 mt-lg-0">
+          {% if current_user.is_authenticated and not current_user.is_admin %}
+            <a href="{{ url_for('cart.view_cart') }}" class="btn btn-outline-electric btn-sm position-relative px-3" aria-label="Shopping Cart">
+              <i class="bi bi-bag me-1"></i>Cart
+              <span class="badge rounded-pill bg-danger text-white ms-1 js-cart-count">{{ nav_cart_count }}</span>
+            </a>
+
+            <div class="dropdown">
+              <button class="btn btn-outline-light btn-sm dropdown-toggle rounded-3" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="bi bi-person-circle me-1 text-rose"></i>{{ current_user.full_name.split()[0] }}
+              </button>
+              <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark-hm">
+                <li><a class="dropdown-item" href="{{ url_for('auth.profile') }}"><i class="bi bi-person me-2 text-electric"></i>My Profile &amp; Wishlist</a></li>
+                <li><a class="dropdown-item" href="{{ url_for('orders.my_orders') }}"><i class="bi bi-box-seam me-2 text-rose"></i>My Orders</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li>
+                  <form action="{{ url_for('auth.logout') }}" method="POST" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i>Logout</button>
+                  </form>
+                </li>
+              </ul>
+            </div>
+          {% elif current_user.is_authenticated and current_user.is_admin %}
+            <a href="{{ url_for('admin.dashboard') }}" class="btn btn-electric btn-sm px-3">
+              <i class="bi bi-speedometer2 me-1"></i>Admin Panel
+            </a>
+            <form action="{{ url_for('admin.logout') }}" method="POST" class="d-inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-outline-light btn-sm">Logout</button>
+            </form>
+          {% else %}
+            <a href="{{ url_for('cart.view_cart') }}" class="btn btn-outline-electric btn-sm px-3" aria-label="Shopping Cart">
+              <i class="bi bi-bag me-1"></i>Cart
+              <span class="badge rounded-pill bg-danger text-white ms-1 js-cart-count">0</span>
+            </a>
+            <a href="{{ url_for('auth.login') }}" class="btn btn-outline-electric btn-sm px-3">
+              <i class="bi bi-person me-1"></i>Customer Login
+            </a>
+            <a href="{{ url_for('admin.login') }}" class="btn btn-outline-danger btn-sm px-3 fw-semibold">
+              <i class="bi bi-shield-lock me-1"></i>Admin Login
+            </a>
+            <a href="{{ url_for('auth.register') }}" class="btn btn-electric btn-sm px-3">Register</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Flash Messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="container mt-3 no-print">
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category if category != 'message' else 'info' }} alert-dismissible fade show shadow-sm" role="alert" data-auto-dismiss="true">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <!-- Main Content -->
+  <main class="flex-grow-1">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Footer -->
+  <footer class="hm-footer pt-5 pb-4 mt-5 no-print">
+    <div class="container">
+      <div class="row g-4">
+        <div class="col-lg-4">
+          <div class="d-flex align-items-center gap-2 mb-3">
+            <span class="hm-logo-mark"><i class="bi bi-lightning-charge-fill"></i></span>
+            <span class="hm-brand-text">HAYA <span>MART</span></span>
+          </div>
+          <p class="text-muted-light small mb-3">
+            Curated tech accessories, studio audio, wearables, and urban lifestyle essentials styled in White, Rose, Royal Blue &amp; Crimson Red.
+          </p>
+          <div class="d-flex gap-3 fs-5">
+            <a href="#" class="text-rose" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
+            <a href="#" class="text-electric" aria-label="Twitter"><i class="bi bi-twitter-x"></i></a>
+            <a href="#" class="text-danger" aria-label="YouTube"><i class="bi bi-youtube"></i></a>
+          </div>
+        </div>
+        <div class="col-6 col-lg-2">
+          <h6 class="fw-bold mb-3">Shop</h6>
+          <ul class="list-unstyled small d-grid gap-2">
+            <li><a class="text-muted-light" href="{{ url_for('products.shop') }}">All Products</a></li>
+            <li><a class="text-muted-light" href="{{ url_for('products.shop', tag='featured') }}">Featured Drops</a></li>
+            <li><a class="text-muted-light" href="{{ url_for('products.shop', tag='trending') }}">Trending Now</a></li>
+            <li><a class="text-muted-light" href="{{ url_for('products.shop', tag='new') }}">New Arrivals</a></li>
+          </ul>
+        </div>
+        <div class="col-6 col-lg-3">
+          <h6 class="fw-bold mb-3">Customer Care</h6>
+          <ul class="list-unstyled small d-grid gap-2">
+            <li><a class="text-muted-light" href="{{ url_for('auth.profile') }}">My Account</a></li>
+            <li><a class="text-muted-light" href="{{ url_for('orders.my_orders') }}">Track Orders</a></li>
+            <li><a class="text-muted-light" href="{{ url_for('cart.view_cart') }}">Shopping Cart</a></li>
+            <li><a class="text-muted-light" href="{{ url_for('admin.login') }}">Admin Portal</a></li>
+          </ul>
+        </div>
+        <div class="col-lg-3">
+          <h6 class="fw-bold mb-3">Verified Payments</h6>
+          <p class="text-muted-light small mb-2">Secured with CSRF protection, MySQL persistence, and Razorpay signature verification.</p>
+          <div class="d-flex flex-wrap gap-2">
+            <span class="badge bg-white border border-primary text-primary px-2 py-1">Razorpay</span>
+            <span class="badge bg-white border border-danger text-danger px-2 py-1">UPI</span>
+            <span class="badge bg-white border border-primary text-primary px-2 py-1">Cards</span>
+            <span class="badge bg-white border border-secondary text-dark px-2 py-1">COD</span>
+          </div>
+        </div>
+      </div>
+      <hr class="border-secondary-subtle my-4">
+      <div class="d-flex flex-column flex-md-row justify-content-between align-items-center small text-muted-light">
+        <span>&copy; 2026 HAYA MART. All rights reserved.</span>
+        <span>Built with Python Flask, Bootstrap 5 &amp; XAMPP MySQL.</span>
+      </div>
+    </div>
+  </footer>
+
+  {% include "partials/ai_chatbot.html" %}
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/chatbot.js') }}"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>
