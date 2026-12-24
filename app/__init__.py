@@ -13,7 +13,10 @@ def create_app(config_name: str | None = None, auto_seed: bool = False) -> Flask
     env_name = config_name or os.getenv("FLASK_ENV", "default")
     app.config.from_object(config_by_name.get(env_name, config_by_name["default"]))
 
-    os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+    try:
+        os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+    except OSError:
+        pass
 
     db.init_app(app)
     login_manager.init_app(app)
@@ -98,12 +101,15 @@ def create_app(config_name: str | None = None, auto_seed: bool = False) -> Flask
         manifest = run_ai_training()
         print("HAYA MART AI model trained successfully:", manifest)
 
-    if auto_seed:
+    if auto_seed or os.getenv("VERCEL") or os.getenv("VERCEL_ENV"):
         with app.app_context():
-            from app.seed import seed_database
+            try:
+                from app.seed import seed_database
 
-            db.create_all()
-            seed_database(app)
+                db.create_all()
+                seed_database(app)
+            except Exception:
+                pass
 
     return app
 

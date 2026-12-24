@@ -1,9 +1,8 @@
-"""Unified LLM service supporting Google Gemini API (primary) and Ollama Llama 3.2 (local fallback)."""
+"""Ollama and Gemini LLM service."""
 
 import json
 import os
 import requests
-from langchain_ollama import ChatOllama
 from app.ai.prompts import STORE_FAQ_CONTEXT, build_chat_prompt
 
 
@@ -189,6 +188,8 @@ class HybridLLMService:
         active_model = self.model if health.get("model_available") else (avail[0] if avail else self.model)
 
         try:
+            from langchain_ollama import ChatOllama
+
             llm = ChatOllama(
                 base_url=self.base_url,
                 model=active_model,

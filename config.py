@@ -9,11 +9,17 @@ BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 load_dotenv(os.path.join(BASE_DIR, ".env"))
 
 
+IS_VERCEL = bool(os.getenv("VERCEL") or os.getenv("VERCEL_ENV"))
+
+
 def _build_mysql_uri() -> str:
-    """Build SQLAlchemy MySQL URI from DATABASE_URL or individual MYSQL_* env vars."""
+    """Build SQLAlchemy URI from DATABASE_URL, MYSQL_* env vars, or Vercel /tmp fallback."""
     database_url = os.getenv("DATABASE_URL")
     if database_url:
         return database_url
+
+    if IS_VERCEL and not os.getenv("MYSQL_HOST"):
+        return "sqlite:////tmp/haya_mart.db"
 
     user = os.getenv("MYSQL_USER", "root")
     password = quote_plus(os.getenv("MYSQL_PASSWORD", ""))
@@ -29,10 +35,14 @@ class Config:
     SECRET_KEY = os.getenv("SECRET_KEY", "haya-mart-dev-secret-change-in-production")
     SQLALCHEMY_DATABASE_URI = _build_mysql_uri()
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-    SQLALCHEMY_ENGINE_OPTIONS = {
-        "pool_pre_ping": True,
-        "pool_recycle": 280,
-    }
+    SQLALCHEMY_ENGINE_OPTIONS = (
+        {}
+        if (IS_VERCEL and not os.getenv("DATABASE_URL") and not os.getenv("MYSQL_HOST"))
+        else {
+            "pool_pre_ping": True,
+            "pool_recycle": 280,
+        }
+    )
 
     # Flask-WTF CSRF Protection
     WTF_CSRF_ENABLED = True
@@ -48,7 +58,11 @@ class Config:
     PERMANENT_SESSION_LIFETIME = timedelta(days=7)
 
     # File Uploads
-    UPLOAD_FOLDER = os.path.join(BASE_DIR, "app", "static", "images", "uploads")
+    UPLOAD_FOLDER = (
+        "/tmp/haya_mart_uploads"
+        if IS_VERCEL
+        else os.path.join(BASE_DIR, "app", "static", "images", "uploads")
+    )
     MAX_CONTENT_LENGTH = 5 * 1024 * 1024  # 5 MB max upload
     ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp", "gif"}
 
@@ -79,7 +93,8 @@ class Config:
         "EMBEDDING_MODEL_NAME", "sentence-transformers/all-MiniLM-L6-v2"
     )
     CHROMA_DB_PATH = os.getenv(
-        "CHROMA_DB_PATH", os.path.join(BASE_DIR, "instance", "chroma_db")
+        "CHROMA_DB_PATH",
+        "/tmp/haya_mart_chroma" if IS_VERCEL else os.path.join(BASE_DIR, "instance", "chroma_db"),
     )
     AI_TOP_K = int(os.getenv("AI_TOP_K", "5"))
     AI_RATE_LIMIT_PER_MINUTE = int(os.getenv("AI_RATE_LIMIT_PER_MINUTE", "25"))
