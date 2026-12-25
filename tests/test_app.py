@@ -581,3 +581,66 @@ def test_vercel_proxy_next_redirect_and_postgres_url_normalization(client, app_c
     assert health["success"] is True
     assert "database_backend" in health
     assert health["database_persistent"] is True
+
+
+def test_login_option_only_on_home_and_guest_cart_to_checkout(client, app_ctx):
+    # Home page shows Customer Login, Admin Login, and Register
+    home = client.get("/")
+    assert home.status_code == 200
+    assert b"Customer Login" in home.data
+    assert b"Admin Login" in home.data
+
+    # Catalog, Product Details, and Cart do NOT display navbar/review login prompts
+    shop = client.get("/products")
+    assert shop.status_code == 200
+    assert b"Customer Login" not in shop.data
+    assert b"Admin Login" not in shop.data
+
+    with app_ctx.app_context():
+        prod_id = Product.query.filter_by(sku="HM-AUD-001").first().id
+
+    detail = client.get(f"/product/{prod_id}")
+    assert detail.status_code == 200
+    assert b"Customer Login" not in detail.data
+    assert b"Admin Login" not in detail.data
+    assert b"Sign In to" not in detail.data
+
+    # Guest can add to cart, view cart, update qty, and apply coupon without redirecting to /login
+    csrf = _extract_csrf(shop.data)
+    res_add = client.post(
+        f"/add-to-cart/{prod_id}",
+        json={"quantity": 2},
+        headers={"X-CSRFToken": csrf, "X-Requested-With": "XMLHttpRequest"},
+    )
+    assert res_add.status_code == 200
+    assert res_add.get_json()["cart_count"] == 2
+
+    cart_page = client.get("/cart")
+    assert cart_page.status_code == 200
+    assert b"Customer Login" not in cart_page.data
+    assert b"HAYA Pulse ANC" in cart_page.data
+
+    csrf_cart = _extract_csrf(cart_page.data)
+    res_coupon = client.post(
+        "/cart/apply-coupon",
+        data={"csrf_token": csrf_cart, "coupon_code": "HAYA10"},
+        follow_redirects=True,
+    )
+    assert res_coupon.status_code == 200
+    assert b"HAYA10 applied" in res_coupon.data
+
+    # When guest clicks Checkout and logs in, guest cart & coupon merge into persisted DB cart
+    chk_login = client.get("/login?next=/checkout")
+    csrf_login = _extract_csrf(chk_login.data)
+    res_chk = client.post(
+        "/login?next=/checkout",
+        data={
+            "csrf_token": csrf_login,
+            "email": "customer@hayamart.com",
+            "password": "Customer@123",
+        },
+        follow_redirects=True,
+    )
+    assert res_chk.status_code == 200
+    assert b"Shipping &amp; Payment" in res_chk.data
+    assert b"HAYA Pulse ANC" in res_chk.data

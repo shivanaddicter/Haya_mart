@@ -15,6 +15,7 @@ from app.forms import (
     ResetPasswordForm,
 )
 from app.models import Address, Cart, User, Wishlist, utcnow
+from app.routes.cart import merge_guest_cart_into_user
 from app.utils import customer_required
 
 auth_bp = Blueprint("auth", __name__)
@@ -55,6 +56,7 @@ def register():
         db.session.commit()
 
         login_user(user)
+        merge_guest_cart_into_user(user.id)
         flash("Welcome to HAYA MART! Your account has been created.", "success")
         next_url = request.args.get("next")
         if _is_safe_next_url(next_url):
@@ -93,6 +95,7 @@ def login():
         if not user.cart:
             db.session.add(Cart(user_id=user.id))
             db.session.commit()
+        merge_guest_cart_into_user(user.id)
 
         flash(f"Welcome back, {user.full_name}!", "success")
         next_url = request.args.get("next")

@@ -118,10 +118,7 @@
           <button type="submit" class="btn btn-electric w-100">Publish Review</button>
         </form>
         {% else %}
-        <p class="text-muted-light small mb-3">Sign in with your customer account to share a verified product review.
-        </p>
-        <a href="{{ url_for('auth.login', next=request.full_path) }}" class="btn btn-outline-electric">Sign In to
-          Review</a>
+        <p class="text-muted-light small mb-0">Sign in from the Home page with your customer account to publish a verified product review.</p>
         {% endif %}
       </div>
     </div>

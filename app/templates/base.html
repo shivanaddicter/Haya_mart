@@ -109,15 +109,17 @@
           {% else %}
             <a href="{{ url_for('cart.view_cart') }}" class="btn btn-outline-electric btn-sm px-3" aria-label="Shopping Cart">
               <i class="bi bi-bag me-1"></i>Cart
-              <span class="badge rounded-pill bg-danger text-white ms-1 js-cart-count">0</span>
+              <span class="badge rounded-pill bg-danger text-white ms-1 js-cart-count">{{ nav_cart_count }}</span>
             </a>
-            <a href="{{ url_for('auth.login') }}" class="btn btn-outline-electric btn-sm px-3">
-              <i class="bi bi-person me-1"></i>Customer Login
-            </a>
-            <a href="{{ url_for('admin.login') }}" class="btn btn-outline-danger btn-sm px-3 fw-semibold">
-              <i class="bi bi-shield-lock me-1"></i>Admin Login
-            </a>
-            <a href="{{ url_for('auth.register') }}" class="btn btn-electric btn-sm px-3">Register</a>
+            {% if request.endpoint == 'main.index' %}
+              <a href="{{ url_for('auth.login') }}" class="btn btn-outline-electric btn-sm px-3">
+                <i class="bi bi-person me-1"></i>Customer Login
+              </a>
+              <a href="{{ url_for('admin.login') }}" class="btn btn-outline-danger btn-sm px-3 fw-semibold">
+                <i class="bi bi-shield-lock me-1"></i>Admin Login
+              </a>
+              <a href="{{ url_for('auth.register') }}" class="btn btn-electric btn-sm px-3">Register</a>
+            {% endif %}
           {% endif %}
         </div>
       </div>
@@ -176,7 +178,9 @@
             <li><a class="text-muted-light" href="{{ url_for('auth.profile') }}">My Account</a></li>
             <li><a class="text-muted-light" href="{{ url_for('orders.my_orders') }}">Track Orders</a></li>
             <li><a class="text-muted-light" href="{{ url_for('cart.view_cart') }}">Shopping Cart</a></li>
-            <li><a class="text-muted-light" href="{{ url_for('admin.login') }}">Admin Portal</a></li>
+            {% if request.endpoint == 'main.index' %}
+              <li><a class="text-muted-light" href="{{ url_for('admin.login') }}">Admin Portal</a></li>
+            {% endif %}
           </ul>
         </div>
         <div class="col-lg-3">

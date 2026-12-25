@@ -292,17 +292,24 @@ class Cart(db.Model):
     def subtotal(self) -> Decimal:
         return sum((item.line_total for item in self.items), Decimal("0.00"))
 
-    def summary(self, free_shipping_threshold=999.0, standard_shipping=79.0) -> dict:
-        """Calculate complete cart totals including coupon discount, shipping, tax, and grand total."""
-        sub = _money(self.subtotal)
+    @staticmethod
+    def compute_summary(
+        subtotal: Decimal,
+        item_count: int,
+        coupon=None,
+        free_shipping_threshold=999.0,
+        standard_shipping=79.0,
+    ) -> dict:
+        """Compute cart pricing summary shared by database carts and guest session carts."""
+        sub = _money(subtotal)
         discount = Decimal("0.00")
         coupon_valid = False
         coupon_message = None
 
-        if self.coupon and sub > 0:
-            ok, msg = self.coupon.is_valid_for_subtotal(sub)
+        if coupon and sub > 0:
+            ok, msg = coupon.is_valid_for_subtotal(sub)
             if ok:
-                discount = self.coupon.calculate_discount(sub)
+                discount = coupon.calculate_discount(sub)
                 coupon_valid = True
                 coupon_message = msg
             else:
@@ -316,7 +323,6 @@ class Cart(db.Model):
         else:
             shipping_fee = _money(standard_shipping)
 
-        # GST 18% extracted/computed transparently on discounted subtotal
         tax_amount = (discounted_sub * Decimal("0.18")).quantize(
             Decimal("0.01"), rounding=ROUND_HALF_UP
         )
@@ -333,8 +339,18 @@ class Cart(db.Model):
             "total_amount": total_amount,
             "coupon_valid": coupon_valid,
             "coupon_message": coupon_message,
-            "item_count": self.total_quantity,
+            "item_count": item_count,
         }
+
+    def summary(self, free_shipping_threshold=999.0, standard_shipping=79.0) -> dict:
+        """Calculate complete cart totals including coupon discount, shipping, tax, and grand total."""
+        return self.compute_summary(
+            subtotal=self.subtotal,
+            item_count=self.total_quantity,
+            coupon=self.coupon,
+            free_shipping_threshold=free_shipping_threshold,
+            standard_shipping=standard_shipping,
+        )
 
 
 class CartItem(db.Model):

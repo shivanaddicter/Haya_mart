@@ -48,6 +48,7 @@ def create_app(config_name: str | None = None, auto_seed: bool = False) -> Flask
     @app.context_processor
     def inject_storefront_globals():
         from app.models import Cart, Category, Wishlist
+        from app.routes.cart import get_guest_cart_count
 
         try:
             nav_categories = (
@@ -67,6 +68,8 @@ def create_app(config_name: str | None = None, auto_seed: bool = False) -> Flask
                 w.product_id
                 for w in Wishlist.query.filter_by(user_id=current_user.id).all()
             }
+        elif not current_user.is_authenticated:
+            nav_cart_count = get_guest_cart_count()
 
         return {
             "nav_categories": nav_categories,
